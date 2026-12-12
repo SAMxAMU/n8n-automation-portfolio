@@ -1,0 +1,818 @@
+{
+  "name": "WF2 - Acknowledgement Capture",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "acknowledge",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1654a11b-c11d-422a-9c78-ecb55acf96e6",
+      "name": "Acknowledge Webhook"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Assignments",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "token",
+              "lookupValue": "={{ $json.query.token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        192,
+        0
+      ],
+      "id": "5f18a1f4-fb46-447e-ad1b-81165af16fe4",
+      "name": "Find Assignment",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a9068280-34ed-442b-9ee9-eadad7a303ef",
+              "leftValue": "={{ $json.token }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c67ffa4e-543f-4b54-bce5-8ac5cff5a353",
+              "leftValue": "={{ $json.token }}",
+              "rightValue": "={{ $('Acknowledge Webhook').item.json.query.token }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "3affe245-84c2-426b-90a9-33d4d8545413",
+      "name": "Token Valid?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html>\n<html><body style=\"font-family:Arial,sans-serif;text-align:center;padding:60px;background:#f5f5f5\">\n<div style=\"max-width:480px;margin:auto;background:#fff;padding:40px;border-radius:8px\">\n<h2 style=\"color:#c0392b\">Invalid link</h2>\n<p>This acknowledgement link is not valid. Please use the link from your email or contact HR.</p>\n</div></body></html>",
+        "options": {
+          "responseCode": 404,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        96
+      ],
+      "id": "ba262623-52f1-416f-bf64-f0af5d39d511",
+      "name": "Respond Invalid Link"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1f41832e-5bf4-4c82-8410-3e91ca2ea64b",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "Acknowledged",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        640,
+        -96
+      ],
+      "id": "4d355ede-256a-4b0a-be54-ca8adc27b7c2",
+      "name": "Already Acknowledged?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html>\n<html><body style=\"font-family:Arial,sans-serif;text-align:center;padding:60px;background:#f5f5f5\">\n<div style=\"max-width:480px;margin:auto;background:#fff;padding:40px;border-radius:8px\">\n<h2 style=\"color:#27ae60\">Already acknowledged</h2>\n<p>You have already acknowledged this policy. No further action is needed.</p>\n</div></body></html>",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        864,
+        -192
+      ],
+      "id": "a4502398-3cda-4fd3-9cb9-aa02d9de8eb9",
+      "name": "Respond Already Done"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Policies",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "policy_id",
+              "lookupValue": "={{ $json.policy_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        864,
+        0
+      ],
+      "id": "4b8e8ea3-c680-4088-97f5-181f3b21ccd1",
+      "name": "Get Policy",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "caf17ef8-825f-4da9-a923-6f27d639fde6",
+              "leftValue": "={{ $json.version }}",
+              "rightValue": "={{ $('Find Assignment').item.json.version }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "ba41ef05-0394-40bb-b0c5-e8d26a8da388",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "active",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1088,
+        0
+      ],
+      "id": "ca6f9f1e-1ee5-476d-837d-e21516102a2a",
+      "name": "Version Current?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html>\n<html><body style=\"font-family:Arial,sans-serif;text-align:center;padding:60px;background:#f5f5f5\">\n<div style=\"max-width:480px;margin:auto;background:#fff;padding:40px;border-radius:8px\">\n<h2 style=\"color:#e67e22\">Policy updated</h2>\n<p>A newer version of this policy has been issued. Please use the link in your latest email.</p>\n</div></body></html>",
+        "options": {
+          "responseCode": 410,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1312,
+        96
+      ],
+      "id": "b86a56da-ea73-41e0-b5f5-972faabb71c1",
+      "name": "Respond Outdated Policy"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Assignments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "assignment_id": "={{ $('Find Assignment').item.json.assignment_id }}",
+            "status": "Acknowledged",
+            "acknowledged_at": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}"
+          },
+          "matchingColumns": [
+            "assignment_id"
+          ],
+          "schema": [
+            {
+              "id": "assignment_id",
+              "displayName": "assignment_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "policy_id",
+              "displayName": "policy_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "version",
+              "displayName": "version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employee_id",
+              "displayName": "employee_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employee_email",
+              "displayName": "employee_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assigned_date",
+              "displayName": "assigned_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reminder_count",
+              "displayName": "reminder_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_reminder_at",
+              "displayName": "last_reminder_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "acknowledged_at",
+              "displayName": "acknowledged_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1312,
+        -96
+      ],
+      "id": "2ebaa120-d5e3-4951-bb1c-09d0d5f24a45",
+      "name": "Mark Acknowledged"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Acknowledgements",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ack_id": "={{ 'ACK-' + $now.toMillis() }}",
+            "assignment_id": "={{ $('Find Assignment').item.json.assignment_id }}",
+            "acknowledged_at": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "ip_address": "={{ $('Acknowledge Webhook').item.json.headers['x-forwarded-for'] || 'localhost' }}",
+            "user_agent": "={{ $('Acknowledge Webhook').item.json.headers['user-agent'] }}",
+            "method": "email-link"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ack_id",
+              "displayName": "ack_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assignment_id",
+              "displayName": "assignment_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "acknowledged_at",
+              "displayName": "acknowledged_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ip_address",
+              "displayName": "ip_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "user_agent",
+              "displayName": "user_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1536,
+        -96
+      ],
+      "id": "0777348e-4596-4e33-a24f-bd53e5988e9c",
+      "name": "Save Acknowledgement Proof"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit_Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "event": "Acknowledged",
+            "actor": "={{ $('Find Assignment').item.json.employee_email }}",
+            "policy_id": "={{ $('Find Assignment').item.json.policy_id }}",
+            "employee_id": "={{ $('Find Assignment').item.json.employee_id }}",
+            "details": "Acknowledged via email link"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "policy_id",
+              "displayName": "policy_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employee_id",
+              "displayName": "employee_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1760,
+        -96
+      ],
+      "id": "1b82cf62-2afc-4853-8be8-2fef53a83907",
+      "name": "Log Acknowledged"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Find Assignment').item.json.employee_email }}",
+        "subject": "=Receipt: you acknowledged {{ $('Get Policy').item.json.title }}",
+        "message": "=<div style=\"font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:30px;border:1px solid #ddd;border-radius:8px\"> <h2 style=\"color:#27ae60\">Acknowledgement received</h2> <p>This confirms that you read and acknowledged <b>{{ $('Get Policy').item.json.title }}</b> (version {{ $('Find Assignment').item.json.version }}).</p> <p>Time: {{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}</p> <p style=\"color:#888;font-size:12px\">Keep this email for your records.</p> </div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1984,
+        -96
+      ],
+      "id": "92d48592-f6b1-411f-97a8-faf8a0a82550",
+      "name": "Send Confirmation Email",
+      "alwaysOutputData": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<!DOCTYPE html>\n<html><body style=\"font-family:Arial,sans-serif;text-align:center;padding:60px;background:#f5f5f5\">\n<div style=\"max-width:480px;margin:auto;background:#fff;padding:40px;border-radius:8px\">\n<h2 style=\"color:#27ae60\">Thank you, acknowledged</h2>\n<p>Your acknowledgement of <b>{{ $('Get Policy').item.json.title }}</b> has been recorded. A receipt was sent to your email.</p>\n</div></body></html>",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2208,
+        -96
+      ],
+      "id": "b2b158cb-7782-4d8a-aa39-4c54fd1ca221",
+      "name": "Respond Thank You"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Acknowledge Webhook": {
+      "main": [
+        [
+          {
+            "node": "Find Assignment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Assignment": {
+      "main": [
+        [
+          {
+            "node": "Token Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Valid?": {
+      "main": [
+        [
+          {
+            "node": "Already Acknowledged?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Acknowledged?": {
+      "main": [
+        [
+          {
+            "node": "Respond Already Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Policy": {
+      "main": [
+        [
+          {
+            "node": "Version Current?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Version Current?": {
+      "main": [
+        [
+          {
+            "node": "Mark Acknowledged",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Outdated Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Acknowledged": {
+      "main": [
+        [
+          {
+            "node": "Save Acknowledgement Proof",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Acknowledgement Proof": {
+      "main": [
+        [
+          {
+            "node": "Log Acknowledged",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Acknowledged": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "Respond Thank You",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

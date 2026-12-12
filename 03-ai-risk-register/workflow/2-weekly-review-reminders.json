@@ -1,0 +1,126 @@
+{
+  "name": "AI Risk Register - Weekly Review Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "c3000000-0000-4000-8000-000000000001",
+      "name": "Every Monday 9am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Risk Register",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "c3000000-0000-4000-8000-000000000002",
+      "name": "Get Risk Register Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst todayStr = new Date().toISOString().slice(0, 10);\nconst today = new Date(todayStr);               // midnight UTC\nconst parse = s => { const d = new Date(s); return isNaN(d.getTime()) ? null : d; };\nconst DAY = 24 * 60 * 60 * 1000;\n\nconst byOwner = {};\nfor (const r of rows) {\n  const id = String(r['Risk ID'] || '').trim();\n  const status = String(r['Status'] || '').trim().toLowerCase();\n  const owner = String(r['System Owner'] || '').trim();\n  if (!id || !owner || status === 'closed') continue;\n\n  const review = parse(r['Review Date']);\n  const logged = parse(r['Date Logged']);\n  const reviewDue = review !== null && review <= today;\n  const stalePending = status === 'pending review' && logged !== null && (today - logged) > 7 * DAY;\n  if (!reviewDue && !stalePending) continue;\n\n  const reason = reviewDue ? `review date ${r['Review Date']} reached` : 'pending review for more than 7 days';\n  (byOwner[owner] = byOwner[owner] || []).push({\n    line: `- ${id} [${r['Rating']}] ${r['AI System']}: ${r['Risk Title']} (${reason})`,\n    score: Number(r['Score']) || 0\n  });\n}\n\nreturn Object.entries(byOwner).map(([owner, items]) => {\n  items.sort((a, b) => b.score - a.score);\n  return {\n    json: {\n      owner,\n      subject: `[AI Risk Register] ${items.length} risk(s) need your review`,\n      text: [\n        'The following AI risks assigned to you need attention:',\n        '',\n        ...items.map(i => i.line),\n        '',\n        'Please open the Risk Register, validate the score and mitigation, and update the Status column.'\n      ].join('\\n')\n    }\n  };\n});"
+      },
+      "id": "c3000000-0000-4000-8000-000000000003",
+      "name": "Find Overdue Risks by Owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "ai-risk-bot@example.com",
+        "toEmail": "={{ $json.owner }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c3000000-0000-4000-8000-000000000004",
+      "name": "Send Reminder to Owner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 9am": {
+      "main": [
+        [
+          {
+            "node": "Get Risk Register Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Risk Register Rows": {
+      "main": [
+        [
+          {
+            "node": "Find Overdue Risks by Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Overdue Risks by Owner": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder to Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
