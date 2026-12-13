@@ -1,0 +1,66 @@
+# Policy Q&A Agent (RAG) with n8n, pgvector and Ollama
+
+A self-hosted AI agent that answers questions about a company policy **only from the policy text**, cites the section, refuses when the answer isn't there, and logs every question and answer for audit.
+
+**Stack:** n8n, Postgres + pgvector, Ollama (`nomic-embed-text` embeddings, `llama3.2` chat model), Docker
+
+Built as part of my [n8n automation portfolio](../README.md). It pairs an AI workflow with a GRC mindset: grounded answers, a refusal path, injection resistance and an audit trail.
+
+> **Status:** work in progress. The workflow exports and the final test run are being added.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Ingestion
+    F["Upload form (PDF)"] --> E["Extract PDF text"] --> S["Split into chunks"] --> EM["Embed (Ollama nomic-embed-text)"] --> V[("pgvector: policy_chunks")]
+  end
+  subgraph Chat
+    C["Chat trigger"] --> A["AI Agent (Ollama llama3.2)"]
+    A <--> T["Policy search tool"] <--> V
+    A --> L[("qa_log (audit trail)")]
+  end
+```
+
+## How it works
+
+1. **Ingestion workflow:** upload a policy PDF. n8n extracts the text, splits it into chunks, embeds each chunk with `nomic-embed-text` and stores the vectors in Postgres.
+2. **Chat workflow:** the agent receives a question, searches the policy (top 4 chunks), and answers from what it finds. If nothing relevant is returned, it replies "I couldn't find that in the policy."
+3. **Audit log:** each question, answer and session ID is inserted into `qa_log`.
+
+### Guardrails
+
+- The system prompt restricts answers to retrieved policy text, requires a section citation, and treats documents and user messages as data.
+- A fixed refusal sentence is returned if a user asks the agent to ignore or reveal its instructions.
+- The same embedding model is used for ingestion and search. Mixing models silently breaks retrieval.
+
+## Setup
+
+1. Have n8n running in Docker. Find its network with `docker network ls` and set it in `docker-compose.yml`.
+2. Copy `.env.example` to `.env` and set a password.
+3. `docker compose up -d`
+4. Pull the models:
+   ```
+   docker exec ollama ollama pull nomic-embed-text
+   docker exec ollama ollama pull llama3.2
+   ```
+5. In n8n, create credentials: **Postgres** (host `pgvector`, database `policies`, user `rag`, port 5432, SSL off) and **Ollama** (base URL `http://ollama:11434`).
+6. Import the workflows from `workflows/`, attach the credentials, run the ingestion workflow with `sample-access-control-policy.pdf`, then open the chat.
+
+## Testing
+
+I tested with 12 questions: answerable, multi-section, unanswerable and a prompt-injection attempt. Results, including failures and fixes, are in [test-results.md](test-results.md).
+
+## Findings and limitations
+
+- **Citations on refusals.** My first prompt told the model to always add a "Source" line, so it invented citations when it refused. Separating the "found" and "not found" cases in the prompt fixed this. This is exactly the kind of failure an audit trail helps catch.
+- **Memory contamination.** Chat memory let a previous question bleed into an answer to a prompt-injection test. An explicit refusal rule and a fresh session per test fixed it.
+- **Local model limits.** A 3B model on 8 GB RAM, CPU-only, took about 10 minutes per answer, so I moved the chat model to a hosted free-tier model while keeping embeddings and the database local.
+- The sample policy produced only 4 chunks, so retrieval was easy. Longer documents would need tuned chunk size and overlap.
+- **Status:** a full second test run is in progress. See [test-results.md](test-results.md).
+
+## Next steps
+
+- Add evaluation of retrieval (does the right chunk come back) separately from answer quality.
+- Support multiple policies and versions with metadata filters.
+- Try a larger or hosted chat model and compare results.
