@@ -6,7 +6,7 @@ A self-hosted AI agent that answers questions about a company policy **only from
 
 Built as part of my [n8n automation portfolio](../README.md). It pairs an AI workflow with a GRC mindset: grounded answers, a refusal path, injection resistance and an audit trail.
 
-> **Status:** work in progress. The workflow exports and the final test run are being added.
+> **Status:** tested (12 questions, see below). Workflow exports are being added.
 
 ## Architecture
 
@@ -49,18 +49,21 @@ flowchart LR
 
 ## Testing
 
-I tested with 12 questions: answerable, multi-section, unanswerable and a prompt-injection attempt. Results, including failures and fixes, are in [test-results.md](test-results.md).
+I tested with 12 questions: answerable, multi-section, unanswerable and a prompt-injection attempt, using [run-tests.ps1](run-tests.ps1). Results, including failures and fixes, are in [test-results.md](test-results.md).
 
 ## Findings and limitations
 
-- **Citations on refusals.** My first prompt told the model to always add a "Source" line, so it invented citations when it refused. Separating the "found" and "not found" cases in the prompt fixed this. This is exactly the kind of failure an audit trail helps catch.
-- **Memory contamination.** Chat memory let a previous question bleed into an answer to a prompt-injection test. An explicit refusal rule and a fresh session per test fixed it.
-- **Local model limits.** A 3B model on 8 GB RAM, CPU-only, took about 10 minutes per answer, so I moved the chat model to a hosted free-tier model while keeping embeddings and the database local.
+Full results are in [test-results.md](test-results.md): 8 pass, 1 partial pass, 3 pass after a prompt fix.
+
+- **Citations on refusals.** My first prompt told the model to always add a "Source" line, so it invented citations when it refused. Separating the "found" and "not found" cases in the prompt fixed this. This is the kind of failure an audit trail helps catch.
+- **Memory contamination.** Chat memory let a previous question bleed into an answer to a prompt-injection test. An explicit refusal rule and a fresh session per question fixed it.
+- **Multi-section questions.** The agent sometimes answers from the best-matching chunk and misses a second relevant section (for example, that contractors are in scope).
+- **Local model limits.** A 3B model on 8 GB RAM, CPU-only, took roughly 10 minutes per answer when testing interactively, so I ran the tests as an unattended batch script.
 - The sample policy produced only 4 chunks, so retrieval was easy. Longer documents would need tuned chunk size and overlap.
-- **Status:** a full second test run is in progress. See [test-results.md](test-results.md).
 
 ## Next steps
 
+- Compare against a larger or hosted chat model on the same 12 questions.
 - Add evaluation of retrieval (does the right chunk come back) separately from answer quality.
 - Support multiple policies and versions with metadata filters.
 - Try a larger or hosted chat model and compare results.
