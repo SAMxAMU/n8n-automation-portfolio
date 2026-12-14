@@ -22,6 +22,20 @@ flowchart LR
   end
 ```
 
+## Screenshots
+
+**Chat agent workflow.** Chat trigger, AI Agent (Ollama chat model, Simple Memory, pgvector search tool with Ollama embeddings), then a Postgres insert for the audit log and an Edit Fields node that returns the answer. The chat panel and execution logs are open below.
+
+![Chat agent workflow](screenshots/chat-agent-workflow.png)
+
+**Ingestion: upload form.** The n8n form used to upload a policy PDF.
+
+![Upload form](screenshots/ingestion-upload-form.png)
+
+**Ingestion: successful run.** The PDF is extracted and split into 4 chunks, each stored with `policy_name` and `version` metadata.
+
+![Ingestion workflow run](screenshots/ingestion-workflow-success.png)
+
 ## How it works
 
 1. **Ingestion workflow:** upload a policy PDF. n8n extracts the text, splits it into chunks, embeds each chunk with `nomic-embed-text` and stores the vectors in Postgres.
