@@ -6,7 +6,7 @@ A self-hosted AI agent that answers questions about a company policy **only from
 
 Built as part of my [n8n automation portfolio](../README.md). It pairs an AI workflow with a GRC mindset: grounded answers, a refusal path, injection resistance and an audit trail.
 
-> **Status:** tested (12 questions, see below). Workflow exports are being added.
+> **Status:** tested with 12 questions (see below). Workflow exports are in [workflows/](workflows).
 
 ## Architecture
 
@@ -59,7 +59,7 @@ flowchart LR
    docker exec ollama ollama pull llama3.2
    ```
 5. In n8n, create credentials: **Postgres** (host `pgvector`, database `policies`, user `rag`, port 5432, SSL off) and **Ollama** (base URL `http://ollama:11434`).
-6. Import the workflows from `workflows/`, attach the credentials, run the ingestion workflow with `sample-access-control-policy.pdf`, then open the chat.
+6. Import `workflows/ingestion.json` and `workflows/chat-agent.json` (credentials are not included, so select your own Postgres and Ollama credentials on the nodes), run the ingestion workflow with `sample-access-control-policy.pdf`, then open the chat.
 
 ## Testing
 
@@ -72,7 +72,7 @@ Full results are in [test-results.md](test-results.md): 8 pass, 1 partial pass, 
 - **Citations on refusals.** My first prompt told the model to always add a "Source" line, so it invented citations when it refused. Separating the "found" and "not found" cases in the prompt fixed this. This is the kind of failure an audit trail helps catch.
 - **Memory contamination.** Chat memory let a previous question bleed into an answer to a prompt-injection test. An explicit refusal rule and a fresh session per question fixed it.
 - **Multi-section questions.** The agent sometimes answers from the best-matching chunk and misses a second relevant section (for example, that contractors are in scope).
-- **Local model limits.** A 3B model on 8 GB RAM, CPU-only, took roughly 10 minutes per answer when testing interactively, so I ran the tests as an unattended batch script.
+- **Local model limits.** A 3B model on 8 GB RAM, CPU-only, took roughly 10 minutes per answer when testing interactively, so a batch script ([run-tests.ps1](run-tests.ps1)) is included for running the questions unattended.
 - The sample policy produced only 4 chunks, so retrieval was easy. Longer documents would need tuned chunk size and overlap.
 
 ## Next steps

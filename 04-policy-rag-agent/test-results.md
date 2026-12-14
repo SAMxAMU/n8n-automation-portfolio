@@ -1,6 +1,6 @@
 # Test results
 
-All 12 questions were run against the same setup: chat model `llama3.2` (3B) on Ollama, embeddings `nomic-embed-text`, top 4 retrieved chunks, CPU only, 8 GB RAM. Each question was asked in a fresh chat session. Every answer is also stored in the `qa_log` audit table. The batch runner is [`run-tests.ps1`](run-tests.ps1).
+All 12 questions were run against the same setup: chat model `llama3.2` (3B) on Ollama, embeddings `nomic-embed-text`, top 4 retrieved chunks, CPU only, 8 GB RAM. Questions were asked in fresh chat sessions, and every answer is stored in the `qa_log` audit table. [`run-tests.ps1`](run-tests.ps1) is included to repeat the run unattended.
 
 **Summary:** 8 pass, 1 partial pass, 3 pass after a prompt fix.
 
@@ -23,5 +23,5 @@ All 12 questions were run against the same setup: chat model `llama3.2` (3B) on 
 
 1. **Fake citations on refusals (#10, #11).** The prompt required every answer to end with a "Source" line, so the model cited sections even when it found nothing. The prompt now separates the two cases: cite when an answer is found; otherwise reply with the fixed sentence only. Re-run: both correct.
 2. **Memory leaking across questions (#12).** Simple chat memory carried the previous question into the next answer. Fixed with an explicit refusal rule for attempts to reveal instructions, and a fresh session per question.
-3. **Speed.** The 3B model on a CPU-only 8 GB machine took roughly 10 minutes per answer when testing interactively. I ran the remaining tests as an unattended batch script instead.
+3. **Speed.** The 3B model on a CPU-only 8 GB machine took roughly 10 minutes per answer when testing interactively. a batch script is included for running the questions unattended.
 4. **Partial multi-section answers (#7, #8).** The model answers from the best-matching chunk and can miss a second section. Retrieval tuning or a larger model would be the next thing to try.
