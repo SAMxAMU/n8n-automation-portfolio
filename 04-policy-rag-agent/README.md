@@ -4,6 +4,8 @@ A self-hosted AI agent that answers questions about a company policy **only from
 
 **Stack:** n8n, Postgres + pgvector, Ollama (`nomic-embed-text` embeddings, `llama3.2` chat model), Docker
 
+**Demo video:** [Watch the demo on YouTube](https://youtu.be/22Xoi9mzcjY)
+
 Built as part of my [n8n automation portfolio](../README.md). It pairs an AI workflow with a GRC mindset: grounded answers, a refusal path, injection resistance and an audit trail.
 
 > **Status:** tested with 12 questions (see below). Workflow exports are in [workflows/](workflows).

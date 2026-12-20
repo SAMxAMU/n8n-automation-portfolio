@@ -9,7 +9,7 @@ Built by **Muhammad Zeshan Sarwar**, BS Cyber Security student. [LinkedIn](https
 | 1 | [Multi-Channel Lead Triage & Onboarding Assistant](01-lead-triage-onboarding) | Collects leads from a web form, Gmail and WhatsApp, scores and filters them, alerts on hot leads and replies automatically | n8n, OpenAI API, Gmail, WhatsApp API, Slack, Google Sheets, JavaScript |
 | 2 | [Policy Acknowledgement Capture](02-policy-acknowledgement) | Records policy acknowledgements from unique email links and keeps audit-ready evidence | n8n, Webhooks, Google Sheets, Gmail |
 | 3 | [AI Risk Register](03-ai-risk-register) | Turns a form describing an AI system into a draft risk register mapped to OWASP LLM Top 10 / NIST AI RMF, with alerts and weekly review reminders | n8n, OpenAI API, Google Sheets, Email |
-| 4 | [Policy Q&A Agent (RAG)](04-policy-rag-agent) | Self-hosted AI agent that answers questions only from a policy document, cites sections, refuses when unsure and logs every answer for audit | n8n, Postgres + pgvector, Ollama, Docker |
+| 4 | [Policy Q&A Agent (RAG)](04-policy-rag-agent) | Self-hosted AI agent that answers questions only from a policy document, cites sections, refuses when unsure and logs every answer for audit. [Demo video](https://youtu.be/22Xoi9mzcjY) | n8n, Postgres + pgvector, Ollama, Docker |
 
 ## How to use these workflows
 
