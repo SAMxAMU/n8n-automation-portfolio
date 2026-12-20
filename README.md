@@ -10,6 +10,7 @@ Built by **Muhammad Zeshan Sarwar**, BS Cyber Security student. [LinkedIn](https
 | 2 | [Policy Acknowledgement Capture](02-policy-acknowledgement) | Records policy acknowledgements from unique email links and keeps audit-ready evidence | n8n, Webhooks, Google Sheets, Gmail |
 | 3 | [AI Risk Register](03-ai-risk-register) | Turns a form describing an AI system into a draft risk register mapped to OWASP LLM Top 10 / NIST AI RMF, with alerts and weekly review reminders | n8n, OpenAI API, Google Sheets, Email |
 | 4 | [Policy Q&A Agent (RAG)](04-policy-rag-agent) | Self-hosted AI agent that answers questions only from a policy document, cites sections, refuses when unsure and logs every answer for audit | n8n, Postgres + pgvector, Ollama, Docker |
+| 5 | [Community Automation Suite](05-community-automation-suite) | Four workflows for running a community: member onboarding with a WhatsApp welcome, 24-hour event reminders, automatic PDF attendance certificates by email, and a global error alert. [Demo video](https://youtu.be/22Xoi9mzcjY) | n8n, Webhooks, Google Sheets, WhatsApp Business Cloud API, Gmail, APITemplate.io |
 
 ## How to use these workflows
 

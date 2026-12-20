@@ -1,0 +1,312 @@
+{
+  "name": "3 - Automated Event Certificates",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "send-certificates",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "d3000001-0000-4000-8000-000000000001",
+      "name": "Send Certificates Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "d3000001-0000-4000-8000-0000000000cc"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e3000001-0000-4000-8000-000000000001",
+              "name": "event_name",
+              "value": "={{ $json.body?.event_name ?? $json.query?.event_name ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "e3000001-0000-4000-8000-000000000002",
+              "name": "event_date",
+              "value": "={{ $json.body?.event_date ?? $json.query?.event_date ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d3000001-0000-4000-8000-000000000002",
+      "name": "Extract Event Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3000001-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.event_name }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d3000001-0000-4000-8000-000000000003",
+      "name": "Event Name Provided?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": { "__rl": true, "value": "YOUR_SPREADSHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Event_RSVPs", "mode": "name" },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "event_name",
+              "lookupValue": "={{ $json.event_name }}"
+            },
+            {
+              "lookupColumn": "attended",
+              "lookupValue": "Yes"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d3000001-0000-4000-8000-000000000004",
+      "name": "Get Attended Attendees",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [900, 200],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": { "id": "YOUR_ID", "name": "Google Sheets Account" }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3000001-0000-4000-8000-000000000002",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            },
+            {
+              "id": "c3000001-0000-4000-8000-000000000003",
+              "leftValue": "={{ $json.full_name }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            },
+            {
+              "id": "c3000001-0000-4000-8000-000000000004",
+              "leftValue": "={{ $json.certificate_sent }}",
+              "rightValue": "Yes",
+              "operator": { "type": "string", "operation": "notEquals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d3000001-0000-4000-8000-000000000005",
+      "name": "Valid Attendee Not Yet Sent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1200, 200]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "d3000001-0000-4000-8000-000000000006",
+      "name": "Loop Over Attendees",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1500, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://rest.apitemplate.io/v2/create-pdf?template_id=YOUR_TEMPLATE_ID&export_type=json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ full_name: $json.full_name, event_name: $json.event_name, event_date: $('Extract Event Details').first().json.event_date || $json.event_date || '' }) }}",
+        "options": {}
+      },
+      "id": "d3000001-0000-4000-8000-000000000007",
+      "name": "Generate Certificate PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1800, 300],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "httpHeaderAuth": { "id": "YOUR_ID", "name": "APITemplate API Key" }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.download_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "d3000001-0000-4000-8000-000000000008",
+      "name": "Download Certificate PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2100, 300]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Loop Over Attendees').item.json.email }}",
+        "subject": "=Your Certificate for {{ $('Loop Over Attendees').item.json.event_name }}",
+        "emailType": "html",
+        "message": "=<p>Hi {{ $('Loop Over Attendees').item.json.full_name }},</p><p>Thank you for attending <b>{{ $('Loop Over Attendees').item.json.event_name }}</b>! It was great having you with us. Your certificate of attendance is attached to this email.</p><p>We hope to see you at our next event.</p><p>Warm regards,<br>YOUR COMMUNITY NAME</p>",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [{ "property": "data" }]
+          }
+        }
+      },
+      "id": "d3000001-0000-4000-8000-000000000009",
+      "name": "Send Certificate Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2400, 300],
+      "webhookId": "d3000001-0000-4000-8000-0000000000dd",
+      "credentials": {
+        "gmailOAuth2": { "id": "YOUR_ID", "name": "Gmail Account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "value": "YOUR_SPREADSHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Event_RSVPs", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $('Loop Over Attendees').item.json.email }}",
+            "event_name": "={{ $('Loop Over Attendees').item.json.event_name }}",
+            "certificate_sent": "Yes",
+            "certificate_sent_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": ["email", "event_name"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "d3000001-0000-4000-8000-000000000010",
+      "name": "Mark Certificate Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2700, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": { "id": "YOUR_ID", "name": "Google Sheets Account" }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "seconds"
+      },
+      "id": "d3000001-0000-4000-8000-000000000011",
+      "name": "Wait 2 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [3000, 300],
+      "webhookId": "d3000001-0000-4000-8000-0000000000ee"
+    },
+    {
+      "parameters": {},
+      "id": "d3000001-0000-4000-8000-000000000012",
+      "name": "Stop - No Event Name",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [900, 460]
+    }
+  ],
+  "connections": {
+    "Send Certificates Webhook": {
+      "main": [[{ "node": "Extract Event Details", "type": "main", "index": 0 }]]
+    },
+    "Extract Event Details": {
+      "main": [[{ "node": "Event Name Provided?", "type": "main", "index": 0 }]]
+    },
+    "Event Name Provided?": {
+      "main": [
+        [{ "node": "Get Attended Attendees", "type": "main", "index": 0 }],
+        [{ "node": "Stop - No Event Name", "type": "main", "index": 0 }]
+      ]
+    },
+    "Get Attended Attendees": {
+      "main": [[{ "node": "Valid Attendee Not Yet Sent?", "type": "main", "index": 0 }]]
+    },
+    "Valid Attendee Not Yet Sent?": {
+      "main": [
+        [{ "node": "Loop Over Attendees", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Loop Over Attendees": {
+      "main": [
+        [],
+        [{ "node": "Generate Certificate PDF", "type": "main", "index": 0 }]
+      ]
+    },
+    "Generate Certificate PDF": {
+      "main": [[{ "node": "Download Certificate PDF", "type": "main", "index": 0 }]]
+    },
+    "Download Certificate PDF": {
+      "main": [[{ "node": "Send Certificate Email", "type": "main", "index": 0 }]]
+    },
+    "Send Certificate Email": {
+      "main": [[{ "node": "Mark Certificate Sent", "type": "main", "index": 0 }]]
+    },
+    "Mark Certificate Sent": {
+      "main": [[{ "node": "Wait 2 Seconds", "type": "main", "index": 0 }]]
+    },
+    "Wait 2 Seconds": {
+      "main": [[{ "node": "Loop Over Attendees", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Karachi" },
+  "active": false
+}

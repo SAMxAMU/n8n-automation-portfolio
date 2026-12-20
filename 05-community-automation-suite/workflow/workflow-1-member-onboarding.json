@@ -1,0 +1,146 @@
+{
+  "name": "1 - Member Onboarding",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "member-onboarding",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1000001-0000-4000-8000-000000000001",
+      "name": "Registration Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "a1000001-0000-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nconst fullName = String(body.full_name || '').trim();\nconst email = String(body.email || '').trim().toLowerCase();\nconst tier = String(body.membership_tier || 'Standard').trim();\nconst DEFAULT_COUNTRY_CODE = '92'; // change to your country code\nlet digits = String(body.whatsapp_number || '').replace(/[^0-9+]/g, '');\nif (digits.startsWith('+')) {\n  digits = digits.slice(1);\n} else if (digits.startsWith('00')) {\n  digits = digits.slice(2);\n} else if (digits.startsWith('0')) {\n  digits = DEFAULT_COUNTRY_CODE + digits.slice(1);\n}\nconst phoneValid = /^[1-9][0-9]{9,14}$/.test(digits);\nreturn [{ json: { full_name: fullName, email: email, membership_tier: tier, whatsapp_number: phoneValid ? digits : '', phone_valid: phoneValid, joined_at: new Date().toISOString() } }];"
+      },
+      "id": "a1000001-0000-4000-8000-000000000002",
+      "name": "Format Phone Number",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1000001-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.phone_valid }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            },
+            {
+              "id": "c1000001-0000-4000-8000-000000000002",
+              "leftValue": "={{ $json.full_name }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            },
+            {
+              "id": "c1000001-0000-4000-8000-000000000003",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1000001-0000-4000-8000-000000000003",
+      "name": "Valid Name, Email and Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "value": "YOUR_SPREADSHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Members", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "full_name": "={{ $json.full_name }}",
+            "whatsapp_number": "={{ $json.whatsapp_number }}",
+            "email": "={{ $json.email }}",
+            "membership_tier": "={{ $json.membership_tier }}",
+            "joined_at": "={{ $json.joined_at }}"
+          },
+          "matchingColumns": ["email"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a1000001-0000-4000-8000-000000000004",
+      "name": "Save Member to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [900, 200],
+      "credentials": {
+        "googleSheetsOAuth2Api": { "id": "YOUR_ID", "name": "Google Sheets Account" }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/YOUR_PHONE_NUMBER_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $('Format Phone Number').first().json.whatsapp_number, type: 'template', template: { name: 'member_welcome', language: { code: 'en' }, components: [ { type: 'body', parameters: [ { type: 'text', text: $('Format Phone Number').first().json.full_name }, { type: 'text', text: 'https://chat.whatsapp.com/YOUR_GROUP_INVITE_CODE' } ] } ] } }) }}",
+        "options": {}
+      },
+      "id": "a1000001-0000-4000-8000-000000000005",
+      "name": "Send WhatsApp Welcome Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 200],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "httpHeaderAuth": { "id": "YOUR_ID", "name": "WhatsApp Cloud API Token" }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "a1000001-0000-4000-8000-000000000006",
+      "name": "Skip Invalid Submission",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [900, 420]
+    }
+  ],
+  "connections": {
+    "Registration Webhook": {
+      "main": [[{ "node": "Format Phone Number", "type": "main", "index": 0 }]]
+    },
+    "Format Phone Number": {
+      "main": [[{ "node": "Valid Name, Email and Phone?", "type": "main", "index": 0 }]]
+    },
+    "Valid Name, Email and Phone?": {
+      "main": [
+        [{ "node": "Save Member to Google Sheets", "type": "main", "index": 0 }],
+        [{ "node": "Skip Invalid Submission", "type": "main", "index": 0 }]
+      ]
+    },
+    "Save Member to Google Sheets": {
+      "main": [[{ "node": "Send WhatsApp Welcome Message", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Karachi" },
+  "active": false
+}

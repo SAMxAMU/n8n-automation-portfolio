@@ -1,0 +1,42 @@
+{
+  "name": "4 - Global Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "f4000001-0000-4000-8000-000000000001",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "[INSERT YOUR ADMIN EMAIL HERE]",
+        "subject": "=🚨 n8n Error: {{ $json.workflow.name }} failed at {{ $json.execution?.lastNodeExecuted ?? 'trigger' }}",
+        "emailType": "html",
+        "message": "=<h2>Workflow Failure Alert</h2><p><b>Workflow:</b> {{ $json.workflow.name }}</p><p><b>Failed Node:</b> {{ $json.execution?.lastNodeExecuted ?? 'N/A (trigger-level error)' }}</p><p><b>Error Message:</b> {{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'Unknown error' }}</p><p><b>Mode:</b> {{ $json.execution?.mode ?? 'N/A' }}</p><p><b>Time:</b> {{ $now.toFormat('yyyy-LL-dd HH:mm:ss') }}</p><p><b>Execution Link:</b> <a href='{{ $json.execution?.url }}'>{{ $json.execution?.url ?? 'No execution link available' }}</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f4000001-0000-4000-8000-000000000002",
+      "name": "Send Admin Alert Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [300, 300],
+      "webhookId": "f4000001-0000-4000-8000-0000000000ff",
+      "credentials": {
+        "gmailOAuth2": { "id": "YOUR_ID", "name": "Gmail Account" }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [[{ "node": "Send Admin Alert Email", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Karachi" },
+  "active": false
+}

@@ -1,0 +1,218 @@
+{
+  "name": "2 - Event 24-Hour Reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 10, "triggerAtMinute": 0 }]
+        }
+      },
+      "id": "b2000001-0000-4000-8000-000000000001",
+      "name": "Daily 10AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": { "__rl": true, "value": "YOUR_SPREADSHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Events", "mode": "name" },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "event_date",
+              "lookupValue": "={{ $now.plus({days: 1}).toISODate() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2000001-0000-4000-8000-000000000002",
+      "name": "Get Tomorrow Events",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [300, 300],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": { "id": "YOUR_ID", "name": "Google Sheets Account" }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2000001-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.event_name }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2000001-0000-4000-8000-000000000003",
+      "name": "Event Exists Tomorrow?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": { "__rl": true, "value": "YOUR_SPREADSHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Event_RSVPs", "mode": "name" },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "event_name",
+              "lookupValue": "={{ $json.event_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2000001-0000-4000-8000-000000000004",
+      "name": "Get Event RSVPs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [900, 200],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": { "id": "YOUR_ID", "name": "Google Sheets Account" }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const events = $('Get Tomorrow Events').all().map(i => i.json);\nconst byName = {};\nfor (const e of events) {\n  byName[String(e.event_name || '').trim()] = e;\n}\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  const e = byName[String(r.event_name || '').trim()];\n  if (!e) continue;\n  const digits = String(r.whatsapp_number || '').replace(/[^0-9]/g, '');\n  out.push({\n    json: {\n      full_name: r.full_name,\n      email: r.email,\n      whatsapp_number: digits,\n      phone_valid: /^[1-9][0-9]{9,14}$/.test(digits),\n      event_name: e.event_name,\n      event_date: e.event_date,\n      event_time: e.event_time,\n      event_location: e.event_location\n    }\n  });\n}\nreturn out;"
+      },
+      "id": "b2000001-0000-4000-8000-000000000005",
+      "name": "Attach Event Details",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2000001-0000-4000-8000-000000000002",
+              "leftValue": "={{ $json.phone_valid }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2000001-0000-4000-8000-000000000006",
+      "name": "Has Valid Phone Number?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1500, 200]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "b2000001-0000-4000-8000-000000000007",
+      "name": "Loop Over Attendees",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1800, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/YOUR_PHONE_NUMBER_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.whatsapp_number, type: 'template', template: { name: 'event_reminder_24h', language: { code: 'en' }, components: [ { type: 'body', parameters: [ { type: 'text', text: String($json.full_name) }, { type: 'text', text: String($json.event_name) }, { type: 'text', text: String($json.event_time) }, { type: 'text', text: String($json.event_location) } ] } ] } }) }}",
+        "options": {}
+      },
+      "id": "b2000001-0000-4000-8000-000000000008",
+      "name": "Send WhatsApp Reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2100, 300],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "httpHeaderAuth": { "id": "YOUR_ID", "name": "WhatsApp Cloud API Token" }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "seconds"
+      },
+      "id": "b2000001-0000-4000-8000-000000000009",
+      "name": "Wait 2 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2400, 300],
+      "webhookId": "b2000001-0000-4000-8000-0000000000bb"
+    }
+  ],
+  "connections": {
+    "Daily 10AM Trigger": {
+      "main": [[{ "node": "Get Tomorrow Events", "type": "main", "index": 0 }]]
+    },
+    "Get Tomorrow Events": {
+      "main": [[{ "node": "Event Exists Tomorrow?", "type": "main", "index": 0 }]]
+    },
+    "Event Exists Tomorrow?": {
+      "main": [
+        [{ "node": "Get Event RSVPs", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Get Event RSVPs": {
+      "main": [[{ "node": "Attach Event Details", "type": "main", "index": 0 }]]
+    },
+    "Attach Event Details": {
+      "main": [[{ "node": "Has Valid Phone Number?", "type": "main", "index": 0 }]]
+    },
+    "Has Valid Phone Number?": {
+      "main": [
+        [{ "node": "Loop Over Attendees", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Loop Over Attendees": {
+      "main": [
+        [],
+        [{ "node": "Send WhatsApp Reminder", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send WhatsApp Reminder": {
+      "main": [[{ "node": "Wait 2 Seconds", "type": "main", "index": 0 }]]
+    },
+    "Wait 2 Seconds": {
+      "main": [[{ "node": "Loop Over Attendees", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Karachi" },
+  "active": false
+}
